@@ -10,8 +10,8 @@ android {
         applicationId = "de.kpmn.tracer.mobile"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
     buildTypes {
         release {
@@ -32,6 +32,10 @@ dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.activity:activity-ktx:1.9.3")
     implementation("androidx.webkit:webkit:1.12.1")
+    // Vorschau-Kopie großer Handy-Videos (4K/60, HEVC, HDR -> 1080p H.264 SDR)
+    implementation("androidx.media3:media3-transformer:1.5.1")
+    implementation("androidx.media3:media3-effect:1.5.1")
+    implementation("androidx.media3:media3-common:1.5.1")
 }
 
 // Web-Oberfläche (mobile/web) und Scorecard Studio (kpmn_tracer/scorecard, einzige Quelle) in die

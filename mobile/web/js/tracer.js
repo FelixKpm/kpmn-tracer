@@ -18,7 +18,7 @@ const video = $('video');
 const overlay = $('overlay');
 const octx = overlay.getContext('2d');
 const S = {
-  file: null, name: '', fps: 30, fpsGuessed: true, frames: 0, w: 0, h: 0, duration: 0,
+  file: null, name: '', fileSize: 0, srcW: 0, srcH: 0, fps: 30, fpsGuessed: true, frames: 0, w: 0, h: 0, duration: 0,
   frame: 0, playing: false,
   shots: [], sel: null,
   style: { ...DEFAULT_STYLE, ...lsGet(LS_STYLE, {}) },
@@ -69,38 +69,66 @@ function persist() {
   lsSet(LS_STYLE, S.style); lsSet(LS_TEXT, S.text);
   if (!S.file) return;
   clearTimeout(persistT);
-  persistT = setTimeout(() => lsSet(projKey(), { fps: S.fps, fpsGuessed: S.fpsGuessed, shots: S.shots.map((s) => s.toDict()), sel: S.sel, saved: Date.now() }), 300);
+  persistT = setTimeout(() => lsSet(projKey(), savedState()), 300);
 }
-const projKey = () => LS_PROJ + S.name + ':' + (S.file ? S.file.size : 0);
+const projKey = () => LS_PROJ + S.name + ':' + S.fileSize;
 
 // ------------------------------------------------------------------ Video laden
-$('btn-open').onclick = () => $('file-video').click();
+// In der Android-App bereitet die App das Video nativ vor (siehe window.KPMNNative), im Browser direkt.
+const nativeVideo = !!(window.KPMNAndroid && window.KPMNAndroid.pickVideo);
+function openVideo() { if (nativeVideo) window.KPMNAndroid.pickVideo(); else $('file-video').click(); }
+const savedState = () => ({ fps: S.fps, fpsGuessed: S.fpsGuessed, w: S.w, shots: S.shots.map((s) => s.toDict()), sel: S.sel, saved: Date.now() });
+$('btn-open').onclick = openVideo;
 $('btn-open-project').onclick = () => $('file-project').click();
 $('file-video').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) loadVideo(f); };
 $('file-project').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) importProject(f); };
 
 let pendingImport = null;
-async function loadVideo(file) {
+// Rückmeldungen der Android-App beim Vorbereiten (Vorschau-Kopie in 1080p H.264)
+window.KPMNNative = {
+  onStart(info) {
+    const src = info.srcW && info.srcH ? `${info.srcW}×${info.srcH}` : '';
+    busy('Video wird vorbereitet …', [src, info.fps ? fpsText(info.fps) + ' fps' : '', info.hdr ? 'HDR → SDR' : ''].filter(Boolean).join(' · '));
+    busyCancel = () => { window.KPMNAndroid.cancelVideo(); busyDone(); };
+  },
+  onProgress(p) { busyProgress(p / 100, `Vorschau-Kopie wird erstellt … ${p} %`); },
+  async onReady(info) {
+    busyProgress(1, 'Wird geladen …');
+    try {
+      const blob = await (await fetch(info.url + '?t=' + Date.now())).blob();
+      busyDone();
+      await loadVideo(blob, info);
+    } catch (e) { busyDone(); toast('Vorschau-Kopie konnte nicht geladen werden', 5000); }
+  },
+  onError(msg) { busyDone(); toast(msg, 7000); },
+  onCancel() {},
+};
+
+async function loadVideo(file, meta = null) {
   stop();
-  S.file = file; S.name = file.name || 'clip.mp4';
+  S.file = file; S.name = meta?.name || file.name || 'clip.mp4'; S.fileSize = meta?.size || file.size || 0;
   if (video.src) URL.revokeObjectURL(video.src);
   video.src = URL.createObjectURL(file);
   $('clipinfo').textContent = 'Lade ' + S.name + ' …';
   try {
     await new Promise((res, rej) => {
       video.onloadeddata = res;
-      video.onerror = () => rej(new Error('Dieses Video kann das Handy nicht abspielen (Format/Codec).'));
+      video.onerror = () => rej(new Error(nativeVideo ? 'Die Vorschau-Kopie lässt sich nicht abspielen.' : 'Dieses Video kann der Browser nicht abspielen (oft HEVC/HDR) – in der Android-App wird es automatisch umgewandelt.'));
     });
   } catch (err) { toast(err.message, 5000); $('clipinfo').textContent = 'Kein Video geladen'; return; }
   S.w = video.videoWidth; S.h = video.videoHeight; S.duration = video.duration;
+  // Originalgröße (für die Projektdatei der Desktop-App); die Vorschau-Kopie ist ggf. kleiner
+  S.srcW = meta?.srcW || S.w; S.srcH = meta?.srcH || S.h;
   $('empty').hidden = true; $('editor').hidden = false;
   const saved = lsGet(projKey(), null);
-  if (saved && saved.fps) { S.fps = saved.fps; S.fpsGuessed = !!saved.fpsGuessed; } else { S.fps = await detectFps(); S.fpsGuessed = true; }
+  if (saved && saved.fps && !(meta?.fps && saved.fpsGuessed)) { S.fps = saved.fps; S.fpsGuessed = !!saved.fpsGuessed; } else if (meta?.fps) { S.fps = meta.fps; S.fpsGuessed = false; } else { S.fps = await detectFps(); S.fpsGuessed = true; }
   S.frames = Math.max(1, Math.floor(S.duration * S.fps + 1e-6));
   S.undo = []; S.redo = []; syncUndo();
   S.shots = []; S.sel = null; S.wizard = null; S.tool = 'edit';
   if (pendingImport) { applyProject(pendingImport); pendingImport = null; toast('Projekt übernommen'); } else if (saved) {
     S.shots = (saved.shots || []).map(Shot.fromDict); S.sel = saved.sel ?? S.shots[0]?.id ?? null;
+    const k = saved.w ? S.w / saved.w : 1; // anders große Vorschau als beim Speichern
+    if (Math.abs(k - 1) > 1e-6) S.shots.forEach((x) => { x.anchors.forEach((a) => { a.x *= k; a.y *= k; }); x.offsets.forEach((o) => { o.dx *= k; o.dy *= k; }); });
     if (S.shots.length) toast('Gespeicherte Schläge zu diesem Clip geladen');
   }
   updateClipInfo();
@@ -587,7 +615,7 @@ const actions = {
   'export-jpg': () => exportStill('image/jpeg'),
   'export-png': () => exportStill('image/png'),
   'export-project': () => exportProject(),
-  'open-video': () => { closeSheet(); $('file-video').click(); },
+  'open-video': () => { closeSheet(); openVideo(); },
   'import-project': () => { closeSheet(); $('file-project').click(); },
   'set-fps': () => { closeSheet(); fpsDialog(); },
   'reset-project': () => {
@@ -855,18 +883,23 @@ function exportProject() {
     format: 'kpmn-tracer-project', format_version: 1, app_version: APP_VERSION,
     source: S.name,
     video: {
-      path: S.name, codec: 'unknown', coded_width: S.w, coded_height: S.h, rotation: 0,
+      path: S.name, codec: 'unknown', coded_width: S.srcW, coded_height: S.srcH, rotation: 0,
       avg_fps: fr, r_fps: fr, target_fps: fr, is_vfr: false, frame_count_src: S.frames, duration: S.duration,
       start_time: 0, pix_fmt: 'yuv420p', bit_depth: 8, color_transfer: 'bt709', color_primaries: 'bt709',
       color_space: 'bt709', hdr_format: null, has_audio: true, audio_sample_rate: null, frame_intervals_ms: {}, audio_start_time: 0,
     },
     frame_count: S.frames, vfr_mode: 'frames',
     style: { ...S.style }, text_style: { ...S.text, font_family: S.text.font_family === 'system-ui' ? 'Segoe UI' : S.text.font_family },
-    shots: S.shots.map((s) => s.toDict()), ball_start_hint: null, settings: { created_by: 'KPMN Tracer Mobile' },
+    shots: S.shots.map((s) => scaledShot(s.toDict(), S.srcW / S.w)), ball_start_hint: null, settings: { created_by: 'KPMN Tracer Mobile' },
   };
   const blob = new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' });
   window.KPMNSave.saveBlob(blob, `${S.name}.kpmntrace.json`, 'application/json')
     .then((r) => afterSave(r, 'Die Projektdatei')).catch((e) => toast(e.message));
+}
+function scaledShot(d, k) {
+  d.anchors.forEach((a) => { a.x *= k; a.y *= k; });
+  d.offsets.forEach((o) => { o.dx *= k; o.dy *= k; });
+  return d;
 }
 function fpsFraction(f) {
   const ntsc = { 23.976: '24000/1001', 29.97: '30000/1001', 59.94: '60000/1001', 119.88: '120000/1001' };
@@ -878,7 +911,7 @@ async function importProject(file) {
   let d;
   try { d = JSON.parse(await file.text()); } catch (e) { toast('Keine gültige JSON-Datei'); return; }
   if (d.format !== 'kpmn-tracer-project') { toast('Das ist keine KPMN-Tracer-Projektdatei'); return; }
-  if (!S.file) { pendingImport = d; toast('Jetzt das passende Video auswählen', 4000); $('file-video').click(); return; }
+  if (!S.file) { pendingImport = d; toast('Jetzt das passende Video auswählen', 4000); openVideo(); return; }
   beginEdit(); applyProject(d); commit(); refresh(); toast('Projekt übernommen');
 }
 function applyProject(d) {
@@ -996,7 +1029,7 @@ async function exportVideo() {
 }
 
 // ------------------------------------------------------------------ Start
-window.addEventListener('pagehide', () => { if (S.file) lsSet(projKey(), { fps: S.fps, fpsGuessed: S.fpsGuessed, shots: S.shots.map((s) => s.toDict()), sel: S.sel, saved: Date.now() }); });
+window.addEventListener('pagehide', () => { if (S.file) lsSet(projKey(), savedState()); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
 // Für automatische Tests: Zustand von außen erreichbar
 window.__kpmn = { S, seek, refresh, place, actions, loadVideo };

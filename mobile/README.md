@@ -13,7 +13,9 @@ Kurve rechnen. Projektdateien (`.kpmntrace.json`) lassen sich zwischen Handy und
 3. Die App ist mit einem Test-Schlüssel signiert. Updates einfach drüber installieren.
 
 ## Bedienung Tracer
-1. **Video auswählen** (am besten vom Stativ).
+1. **Video auswählen** (am besten vom Stativ). In der App wird daraus zuerst eine Vorschau-Kopie
+   (1080p, H.264, HDR → SDR, Ton und Bildrate bleiben) – so laufen auch 4K/60-HEVC-Videos flüssig.
+   Bild- und Video-Export haben deshalb höchstens 1080p; volle Auflösung über die Desktop-App.
 2. Mit Zeitleiste bzw. ‹ › zum letzten Bild vor dem Treffmoment, **+ Neuer Schlag**.
 3. Die Schritt-Anleitung führt durch Ball → höchster Punkt → Landepunkt → Landezeitpunkt.
    Beim Antippen zeigt eine **Lupe** die genaue Stelle; erst beim Loslassen wird gesetzt.
@@ -36,7 +38,7 @@ Automatische Ball- und Impact-Erkennung, Kamera-Tracking, Personen-Maske und Ove
 | Pfad | Inhalt |
 |---|---|
 | `web/` | Oberfläche (HTML/CSS/JS, keine Abhängigkeiten): `js/core.js` Kurve + Modell, `js/render.js` Zeichnung, `js/tracer.js` Editor, `js/bridge.js` Speichern |
-| `android/` | Android-Hülle (Kotlin, WebView): Dateiauswahl, Speichern in Galerie/Downloads, Teilen |
+| `android/` | Android-Hülle (Kotlin, WebView): Video-Vorbereitung mit Media3 Transformer, Dateiauswahl, Speichern in Galerie/Downloads, Teilen |
 | `build_web.py` | baut die Web-Version nach `mobile/build/web` (inkl. Scorecard Studio aus `kpmn_tracer/scorecard`) |
 
 Das Scorecard Studio wird nicht kopiert gepflegt: Gradle bzw. `build_web.py` übernehmen
