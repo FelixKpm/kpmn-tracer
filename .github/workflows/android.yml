@@ -4,6 +4,7 @@ name: android
 
 on:
   push:
+    branches: ["**"]
     paths:
       - "mobile/**"
       - "kpmn_tracer/scorecard/**"

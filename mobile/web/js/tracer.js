@@ -368,7 +368,7 @@ function hitAnchor(x, y) {
 
 stage.addEventListener('pointerdown', (e) => {
   if (!S.w || e.button > 0) return;
-  stage.setPointerCapture(e.pointerId);
+  try { stage.setPointerCapture(e.pointerId); } catch (err) { /* synthetische Ereignisse */ }
   pointers.set(e.pointerId, stagePos(e));
   if (pointers.size === 2) {
     const [a, b] = [...pointers.values()];
