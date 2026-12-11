@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B1528">
+<title>KPMN Tracer</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/app.css">
+<style>
+  .home { min-height: 100dvh; display: flex; flex-direction: column; gap: 18px; max-width: 520px; margin: 0 auto;
+    padding: calc(var(--safe-t) + 28px) 18px calc(var(--safe-b) + 24px); }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand img { width: 56px; height: 56px; border-radius: 14px; }
+  .brand h1 { margin: 0; font-size: 26px; letter-spacing: .02em; }
+  .brand p { margin: 2px 0 0; color: var(--mist); font-size: 14px; }
+  .tile { display: flex; gap: 16px; align-items: center; padding: 18px; border-radius: 18px; background: var(--navy);
+    border: 1px solid var(--line); color: var(--white); text-decoration: none; }
+  .tile:active { background: var(--navy-2); }
+  .tile svg { flex: none; width: 64px; height: 64px; }
+  .tile b { display: block; font-size: 18px; }
+  .tile span { display: block; color: var(--mist); font-size: 14px; margin-top: 2px; }
+  .foot { margin-top: auto; color: var(--mist-2); font-size: 12px; text-align: center; }
+</style>
+</head>
+<body>
+<main class="home">
+  <div class="brand">
+    <img src="icons/icon-192.png" alt="">
+    <div><h1>KPMN Tracer</h1><p>Ball-Tracer und Scorecards für Golf-Clips</p></div>
+  </div>
+
+  <a class="tile" href="tracer.html">
+    <svg viewBox="0 0 64 64" fill="none"><rect width="64" height="64" rx="14" fill="#1B3A66"/>
+      <path d="M12 50 C 20 14, 40 10, 54 32" stroke="#C6F432" stroke-width="4" stroke-linecap="round"/><circle cx="12" cy="50" r="4" fill="#fff"/></svg>
+    <div><b>Tracer</b><span>Video öffnen, Ball antippen, TV-Tracer als Video oder Bild speichern.</span></div>
+  </a>
+
+  <a class="tile" href="scorecard/studio.html">
+    <svg viewBox="0 0 64 64" fill="none"><rect width="64" height="64" rx="14" fill="#1B3A66"/>
+      <rect x="14" y="14" width="36" height="36" rx="4" stroke="#fff" stroke-width="3"/>
+      <path d="M14 26h36M26 26v24M38 26v24" stroke="#fff" stroke-width="2.5"/><circle cx="44" cy="20" r="3" fill="#C6F432"/></svg>
+    <div><b>Scorecard Studio</b><span>Runde eintragen und als Beitrag, Story oder Einblendung speichern.</span></div>
+  </a>
+
+  <p class="foot">KPMN Tracer Mobile · freie Software (GPL-3.0) · alle Daten bleiben auf dem Gerät</p>
+</main>
+<script>
+  if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.KPMNAndroid) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>

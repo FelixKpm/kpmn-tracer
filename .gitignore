@@ -27,3 +27,10 @@ runs/
 kpmn_review/
 KPMN-Tracer-*-win64*/
 KPMN-Tracer-*-win64*.zip
+
+# Mobil-App (Build-Ausgaben)
+mobile/build/
+mobile/android/.gradle/
+mobile/android/app/build/
+mobile/android/build/
+mobile/android/local.properties

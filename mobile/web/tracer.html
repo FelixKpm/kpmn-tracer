@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0B1528">
+<title>KPMN Tracer</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/tracer.css">
+</head>
+<body>
+<div id="app">
+  <header class="bar">
+    <a class="icon-btn" href="index.html" aria-label="Zurück zur Startseite">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>
+    </a>
+    <div class="title"><b>Tracer</b><small id="clipinfo">Kein Video geladen</small></div>
+    <button class="icon-btn" id="btn-undo" aria-label="Rückgängig" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>
+    </button>
+    <button class="icon-btn" id="btn-redo" aria-label="Wiederholen" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg>
+    </button>
+    <button class="icon-btn" id="btn-menu" aria-label="Menü">
+      <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+    </button>
+  </header>
+
+  <!-- Startzustand: noch kein Video -->
+  <section id="empty">
+    <div class="empty-inner">
+      <svg class="empty-art" viewBox="0 0 120 80" fill="none">
+        <path d="M8 72 C 30 10, 70 4, 112 46" stroke="#C6F432" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="8" cy="72" r="5" fill="#fff"/>
+      </svg>
+      <h1>Ball-Tracer fürs Handy</h1>
+      <p>Video vom Schlag öffnen, Ball antippen, höchsten Punkt und Landepunkt setzen – fertig ist der TV-Tracer.</p>
+      <button class="btn primary block" id="btn-open">Video auswählen</button>
+      <button class="btn block" id="btn-open-project">Projekt importieren (.json)</button>
+      <p class="note">Tipp: Schläge vom Stativ funktionieren am besten. Alles bleibt auf deinem Handy – nichts wird hochgeladen.</p>
+    </div>
+  </section>
+
+  <!-- Editor -->
+  <main id="editor" hidden>
+    <div id="stage">
+      <video id="video" playsinline webkit-playsinline preload="auto"></video>
+      <canvas id="overlay"></canvas>
+      <canvas id="loupe" width="240" height="240" hidden></canvas>
+      <div id="zoom-badge" hidden></div>
+    </div>
+
+    <div id="hint" hidden>
+        <div id="hint-step"></div>
+        <div id="hint-text"></div>
+        <div class="hint-actions">
+          <button class="btn small primary" id="hint-action" hidden></button>
+          <button class="btn small" id="hint-alt" hidden></button>
+          <button class="btn small" id="hint-cancel">Abbrechen</button>
+        </div>
+      </div>
+    <div id="transport">
+      <canvas id="timeline" height="44"></canvas>
+      <div class="transport-row">
+        <button class="icon-btn" id="btn-prev-shot" aria-label="Vorheriger Schlag">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>
+        </button>
+        <button class="icon-btn repeat" id="btn-back" aria-label="Ein Bild zurück">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M14 6l-6 6 6 6"/></svg>
+        </button>
+        <button class="icon-btn play" id="btn-play" aria-label="Abspielen">
+          <svg class="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>
+          <svg class="i-pause" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+        </button>
+        <button class="icon-btn repeat" id="btn-fwd" aria-label="Ein Bild vor">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 6l6 6-6 6"/></svg>
+        </button>
+        <button class="icon-btn" id="btn-next-shot" aria-label="Nächster Schlag">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg>
+        </button>
+        <div id="framelabel">0 · 0,00 s</div>
+      </div>
+    </div>
+
+    <nav id="tabs" role="tablist">
+      <button data-tab="shot" class="on">Schlag</button>
+      <button data-tab="curve">Kurve</button>
+      <button data-tab="style">Stil</button>
+      <button data-tab="text">Text</button>
+      <button data-tab="export">Export</button>
+    </nav>
+
+    <div id="panel">
+      <!-- Schlag -->
+      <section class="pane" data-pane="shot">
+        <div class="chips" id="shot-chips"></div>
+        <div id="shot-none" class="card">
+          <p class="note">Spule zum <b>letzten Bild, in dem der Ball noch ruhig liegt</b> (Schlagmoment) und tippe auf „Neuer Schlag“.</p>
+          <button class="btn primary block" data-act="new-shot">+ Neuer Schlag</button>
+        </div>
+        <div id="shot-edit" hidden>
+          <div class="field">
+            <div class="lbl">Werkzeug</div>
+            <div class="seg" id="tool-seg">
+              <button data-tool="edit" class="on">Punkte ziehen</button>
+              <button data-tool="pin">Ball hier</button>
+              <button data-tool="point">+ Punkt</button>
+              <button data-tool="corr">Korrektur</button>
+            </div>
+            <p class="note" id="tool-note"></p>
+          </div>
+          <div class="row">
+            <button class="btn small" data-act="impact-here">Schlagmoment = hier</button>
+            <button class="btn small" data-act="land-here">Landung = hier</button>
+          </div>
+          <div class="field" id="f-flight"></div>
+          <div class="row">
+            <button class="btn small" data-act="goto-impact">Zum Schlag</button>
+            <button class="btn small" data-act="redo-points">Punkte neu setzen</button>
+            <button class="btn small" data-act="del-point">Zusatzpunkte löschen</button>
+          </div>
+          <div class="row">
+            <button class="btn small primary" data-act="new-shot">+ Weiterer Schlag</button>
+            <button class="btn small danger" data-act="del-shot">Schlag löschen</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Kurve -->
+      <section class="pane" data-pane="curve" hidden>
+        <p class="note pane-empty">Erst einen Schlag anlegen.</p>
+        <div class="pane-body">
+          <div class="field" id="f-launch"></div>
+          <div class="field" id="f-descent"></div>
+          <div class="field" id="f-boost"></div>
+          <div class="field" id="f-late"></div>
+          <p class="note" id="pin-note" hidden>Dieser Schlag hat „Ball hier“-Punkte – das Tempo folgt diesen Punkten.
+            <button class="btn small" data-act="clear-pins">Zeiten entfernen</button></p>
+        </div>
+      </section>
+
+      <!-- Stil -->
+      <section class="pane" data-pane="style" hidden>
+        <div class="chips" id="preset-chips"></div>
+        <div class="field">
+          <div class="lbl">Farbe</div>
+          <div class="swatches" id="color-swatches"></div>
+        </div>
+        <div class="field" id="f-width"></div>
+        <div class="field" id="f-taper"></div>
+        <div class="field">
+          <div class="lbl">Darstellung</div>
+          <div class="seg" id="mode-seg">
+            <button data-mode="full">Voller Pfad</button>
+            <button data-mode="tail">Schweif</button>
+          </div>
+        </div>
+        <div class="field" id="f-tail"></div>
+        <div class="field" id="f-glow"></div>
+        <div class="field" id="f-glowr"></div>
+        <div class="field">
+          <div class="lbl">Glow-Farbe</div>
+          <div class="swatches" id="glow-swatches"></div>
+        </div>
+        <div class="field" id="f-core"></div>
+        <label class="switch">Ball-Punkt am Kopf <input type="checkbox" id="sw-head"></label>
+        <label class="switch">Schatten <input type="checkbox" id="sw-shadow"></label>
+        <div class="field" id="f-hold"></div>
+        <div class="field" id="f-fade"></div>
+        <div class="field" id="f-opacity"></div>
+        <div class="row">
+          <button class="btn small" data-act="save-preset">Als Preset speichern</button>
+          <button class="btn small danger" data-act="del-preset" id="btn-del-preset" hidden>Preset löschen</button>
+        </div>
+      </section>
+
+      <!-- Text -->
+      <section class="pane" data-pane="text" hidden>
+        <p class="note pane-empty">Erst einen Schlag anlegen.</p>
+        <div class="pane-body">
+          <div class="field">
+            <label for="shot-text">Text für diesen Schlag</label>
+            <textarea id="shot-text" rows="2" placeholder="z. B. 7-Eisen · 145 m"></textarea>
+            <div class="chips" id="text-quick"></div>
+          </div>
+          <div class="field">
+            <div class="lbl">Position</div>
+            <div class="chips" id="pos-chips"></div>
+          </div>
+          <div class="field">
+            <div class="lbl">Erscheint</div>
+            <div class="seg" id="trigger-seg">
+              <button data-trigger="impact">nach dem Schlag</button>
+              <button data-trigger="land">nach der Landung</button>
+            </div>
+          </div>
+          <div class="field" id="f-delay"></div>
+          <div class="field" id="f-tsize"></div>
+          <div class="field">
+            <div class="lbl">Textfarbe</div>
+            <div class="swatches" id="tcolor-swatches"></div>
+          </div>
+          <label class="switch">Hinterlegung <input type="checkbox" id="sw-box"></label>
+          <div class="field" id="f-boxop"></div>
+        </div>
+      </section>
+
+      <!-- Export -->
+      <section class="pane" data-pane="export" hidden>
+        <div class="card">
+          <h3>Video mit Tracer</h3>
+          <div class="field">
+            <div class="lbl">Bereich</div>
+            <div class="seg" id="range-seg">
+              <button data-range="all" class="on">Ganzer Clip</button>
+              <button data-range="shots">Nur Schläge</button>
+            </div>
+          </div>
+          <div class="field">
+            <div class="lbl">Auflösung</div>
+            <div class="seg" id="res-seg">
+              <button data-res="0">Original</button>
+              <button data-res="1080" class="on">1080p</button>
+              <button data-res="720">720p</button>
+            </div>
+          </div>
+          <button class="btn primary block" data-act="export-video">Video speichern</button>
+          <p class="note">Das Video wird in Echtzeit aufgenommen (inkl. Ton). Währenddessen die App offen lassen.</p>
+        </div>
+        <div class="card">
+          <h3>Bild</h3>
+          <p class="note">Speichert das aktuelle Bild in Originalauflösung. Tipp: kurz vor der Landung, dann ist die ganze Kurve zu sehen.</p>
+          <div class="row">
+            <button class="btn" data-act="export-jpg">Als JPEG</button>
+            <button class="btn" data-act="export-png">Als PNG</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Für die Desktop-App</h3>
+          <p class="note">Projektdatei neben den Clip legen (<code>&lt;clip&gt;.kpmntrace.json</code>) – der Desktop-Tracer übernimmt Schläge, Stil und Text, z. B. für den ProRes-Export mit Alpha für DaVinci Resolve.</p>
+          <button class="btn block" data-act="export-project">Projektdatei speichern</button>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- Menü -->
+<div id="sheet-bg" hidden></div>
+<div id="sheet" hidden>
+  <div class="sheet-grip"></div>
+  <button class="sheet-item" data-act="open-video">Anderes Video öffnen</button>
+  <button class="sheet-item" data-act="import-project">Projekt importieren (.json)</button>
+  <button class="sheet-item" data-act="set-fps">Bildrate ändern <span id="fps-now"></span></button>
+  <button class="sheet-item" data-act="reset-project">Projekt zurücksetzen</button>
+  <button class="sheet-item" data-act="help">Kurzanleitung</button>
+  <a class="sheet-item" href="scorecard/studio.html">Scorecard Studio öffnen</a>
+</div>
+
+<!-- Dialog (Bildrate, Hilfe, Preset-Name …) -->
+<div id="dialog-bg" hidden>
+  <div id="dialog" role="dialog" aria-modal="true">
+    <h2 id="dlg-title"></h2>
+    <div id="dlg-body"></div>
+    <div class="row" id="dlg-actions"></div>
+  </div>
+</div>
+
+<!-- Export-Fortschritt -->
+<div id="busy" hidden>
+  <div class="busy-card">
+    <b id="busy-title">Video wird erstellt …</b>
+    <div class="progress"><div id="busy-bar"></div></div>
+    <small id="busy-text"></small>
+    <button class="btn" id="busy-cancel">Abbrechen</button>
+  </div>
+</div>
+
+<div id="toast" role="status"></div>
+<input type="file" id="file-video" accept="video/*" hidden>
+<input type="file" id="file-project" accept=".json,application/json" hidden>
+
+<script src="js/bridge.js"></script>
+<script type="module" src="js/tracer.js"></script>
+</body>
+</html>

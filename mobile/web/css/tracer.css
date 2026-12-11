@@ -1,0 +1,114 @@
+/* Tracer-Editor: Hochformat-Layout – Video oben, Zeitleiste, Reiter, Bedienfeld unten. */
+#app { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+
+#empty { flex: 1; display: grid; place-items: center; padding: 24px 20px calc(var(--safe-b) + 24px); overflow-y: auto; }
+.empty-inner { max-width: 420px; display: flex; flex-direction: column; gap: 14px; text-align: center; }
+.empty-inner h1 { margin: 0; font-size: 26px; }
+.empty-inner p { margin: 0; color: var(--mist); }
+.empty-art { width: 160px; margin: 0 auto 8px; }
+
+#editor { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+/* ---------- Bühne ---------- */
+#stage {
+  position: relative; flex: 1 1 52%; min-height: 200px; overflow: hidden; background: #000;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+}
+#video { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
+#overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#loupe {
+  position: absolute; width: 120px; height: 120px; border-radius: 50%; pointer-events: none;
+  border: 3px solid var(--white); box-shadow: 0 4px 18px rgba(0,0,0,.6); background: #000; z-index: 3;
+}
+#hint {
+  flex: none; background: var(--fairway); border-top: 2px solid var(--lime); padding: 10px 12px;
+}
+#hint-step { color: var(--lime); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+#hint-text { font-size: 15px; margin: 2px 0 8px; }
+#hint-text b { color: var(--lime); }
+.hint-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+#zoom-badge {
+  position: absolute; right: 8px; bottom: 8px; background: rgba(0,0,0,.6); border-radius: 10px;
+  padding: 4px 10px; font-size: 12px; color: var(--mist); z-index: 2;
+}
+
+/* ---------- Zeitleiste ---------- */
+#transport { flex: none; background: var(--night); border-top: 1px solid var(--line); padding: 6px 8px 2px; }
+#timeline { width: 100%; height: 44px; display: block; touch-action: none; border-radius: 8px; }
+.transport-row { display: flex; align-items: center; gap: 2px; }
+.transport-row .icon-btn { width: 44px; height: 44px; }
+.transport-row .play { background: var(--lime); color: var(--lime-ink); border-radius: 50%; width: 48px; height: 48px; margin: 0 4px; }
+.transport-row .play .i-pause { display: none; }
+.transport-row .play.playing .i-play { display: none; }
+.transport-row .play.playing .i-pause { display: block; }
+#framelabel { margin-left: auto; color: var(--mist); font-size: 13px; font-variant-numeric: tabular-nums; padding-right: 6px; text-align: right; }
+
+/* ---------- Reiter ---------- */
+#tabs { flex: none; display: flex; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--navy); }
+#tabs button {
+  flex: 1; min-height: 44px; border: 0; background: transparent; color: var(--mist); font-weight: 600; font-size: 14px;
+  border-bottom: 2px solid transparent;
+}
+#tabs button.on { color: var(--lime); border-bottom-color: var(--lime); }
+
+/* ---------- Bedienfeld ---------- */
+#panel {
+  flex: 0 1 40%; min-height: 150px; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  background: var(--navy); padding: 14px 14px calc(var(--safe-b) + 18px);
+}
+.pane { display: flex; flex-direction: column; gap: 16px; }
+.pane .pane-body { display: flex; flex-direction: column; gap: 16px; }
+.pane.no-shot .pane-body { display: none; }
+.pane:not(.no-shot) .pane-empty { display: none; }
+#shot-edit { display: flex; flex-direction: column; gap: 14px; }
+#shot-edit[hidden] { display: none; }
+#shot-chips:empty { display: none; }
+.pane code { font-size: 12px; color: var(--white); }
+
+/* Während der Schritt-Anleitung: mehr Platz fürs Video */
+body.wizard #tabs, body.wizard #panel { display: none; }
+
+/* Querformat / Tablet: Bedienfeld rechts neben dem Video */
+@media (orientation: landscape) and (min-width: 700px) {
+  #editor { display: grid; grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: minmax(0, 1fr) auto auto; }
+  #stage { grid-column: 1; grid-row: 1; }
+  #hint { grid-column: 1; grid-row: 2; }
+  #transport { grid-column: 1; grid-row: 3; }
+  #tabs { grid-column: 2; grid-row: 1; align-self: start; }
+  #panel { grid-column: 2; grid-row: 1 / 4; margin-top: 46px; }
+}
+
+/* ---------- Menü (Bottom Sheet) ---------- */
+#sheet-bg, #dialog-bg { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 50; }
+#sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 51; background: var(--navy);
+  border-radius: 18px 18px 0 0; padding: 8px 8px calc(var(--safe-b) + 12px); display: flex; flex-direction: column;
+}
+.sheet-grip { width: 40px; height: 4px; background: var(--line); border-radius: 2px; margin: 4px auto 8px; }
+.sheet-item {
+  min-height: 52px; border: 0; background: transparent; text-align: left; padding: 0 16px; border-radius: 12px;
+  font-size: 16px; color: var(--white); text-decoration: none; display: flex; align-items: center; justify-content: space-between;
+}
+.sheet-item:active { background: var(--navy-2); }
+.sheet-item span { color: var(--mist); font-size: 14px; }
+
+#dialog-bg { display: grid; place-items: center; padding: 20px; }
+#dialog-bg[hidden] { display: none; }
+#dialog {
+  width: 100%; max-width: 440px; max-height: 85dvh; overflow-y: auto; background: var(--navy);
+  border: 1px solid var(--line); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 14px;
+}
+#dialog h2 { margin: 0; font-size: 19px; }
+#dlg-body { display: flex; flex-direction: column; gap: 12px; color: var(--mist); }
+#dlg-body ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+#dlg-body b { color: var(--white); }
+#dlg-actions { justify-content: flex-end; }
+#dlg-actions .btn { flex: 0 1 auto; }
+
+/* ---------- Export-Fortschritt ---------- */
+#busy { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.6); display: flex; align-items: flex-end; justify-content: center; padding: 16px 16px calc(var(--safe-b) + 16px); pointer-events: none; }
+#busy[hidden] { display: none; }
+.busy-card { pointer-events: auto; width: 100%; max-width: 440px; background: var(--navy); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.progress { height: 8px; background: var(--night); border-radius: 4px; overflow: hidden; }
+#busy-bar { height: 100%; width: 0; background: var(--lime); transition: width .2s; }
+#busy-text { color: var(--mist); }

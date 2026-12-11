@@ -1,0 +1,16 @@
+{
+  "name": "KPMN Tracer",
+  "short_name": "KPMN Tracer",
+  "description": "Ball-Tracer und Scorecard Studio für Golf-Clips",
+  "start_url": "index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0B1528",
+  "theme_color": "#0B1528",
+  "lang": "de",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

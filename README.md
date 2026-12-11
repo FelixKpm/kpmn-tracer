@@ -11,6 +11,8 @@ Bild zum Posten. Das Original wird nie verändert.
 * Schlagmomente werden über Ton und Video automatisch gefunden
 * Batch-Verarbeitung einer ganzen Range-Session mit Review-Liste
 * Scorecard Studio für Scorecard-Grafiken
+* **Handy-App** (Android, auch als Web-App fürs iPhone): Tracer und Scorecard Studio unterwegs –
+  siehe [mobile/README.md](mobile/README.md)
 * Oberfläche auf **Deutsch oder Englisch** (Abfrage beim ersten Start, später unter *Einstellungen*)
 
 > **English:** KPMN Tracer adds a TV-style ball tracer to golf videos and exports it as an overlay
