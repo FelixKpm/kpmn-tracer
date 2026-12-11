@@ -40,7 +40,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.effect.Presentation
+import androidx.media3.effect.ScaleAndRotateTransformation
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.DefaultEncoderFactory
 import androidx.media3.transformer.EditedMediaItem
@@ -266,7 +266,9 @@ class MainActivity : ComponentActivity() {
 
         val short = minOf(info.optInt("srcW"), info.optInt("srcH"))
         val effects = if (short > PROXY_SHORT_SIDE) {
-            Effects(listOf(), listOf(Presentation.createForShortSide(PROXY_SHORT_SIDE)))
+            // gleichmäßig verkleinern: unabhängig von Hoch-/Querformat und Rotations-Metadaten
+            val k = PROXY_SHORT_SIDE.toFloat() / short
+            Effects(listOf(), listOf(ScaleAndRotateTransformation.Builder().setScale(k, k).build()))
         } else Effects.EMPTY
         val item = EditedMediaItem.Builder(MediaItem.fromUri(uri)).setEffects(effects).build()
         val composition = Composition.Builder(listOf(EditedMediaItemSequence(listOf(item))))
